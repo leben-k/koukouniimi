@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  // ---- 「高校一覧」ドロップダウン ----
+  // ---- メニュー「高校別のあらまし」 ----
   var btn = document.querySelector('.dd-btn');
   var panel = document.getElementById('dd-panel');
   if (btn && panel) {
@@ -16,68 +16,71 @@
     document.addEventListener('click', function (e) {
       if (!panel.contains(e.target) && e.target !== btn) { setOpen(false); }
     });
+    panel.addEventListener('click', function (e) {
+      if (e.target.closest('a')) { setOpen(false); }
+    });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') {
-        setOpen(false);
-        btn.focus();
-      }
+      if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') { setOpen(false); btn.focus(); }
     });
   }
 
-  // ---- 年表のしぼりこみ ----
-  var filters = document.querySelector('.filters');
+  // ---- 学校ページの年表：種類でしぼりこむ ----
+  var filt = document.querySelector('.filters:not(.lines)');
   var tl = document.querySelector('[data-tl]');
-  if (filters && tl) {
-    var buttons = filters.querySelectorAll('button');
+  if (filt && tl) {
+    var b1 = filt.querySelectorAll('button');
     var items = tl.querySelectorAll('.ev');
-    buttons.forEach(function (b) {
+    b1.forEach(function (b) {
       b.addEventListener('click', function () {
         var f = b.getAttribute('data-f');
-        buttons.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        b1.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
         items.forEach(function (li) {
-          var show = f === 'all' || li.getAttribute('data-tag') === f;
-          if (show) { li.removeAttribute('hidden'); } else { li.setAttribute('hidden', ''); }
+          if (f === 'all' || li.getAttribute('data-tag') === f) { li.removeAttribute('hidden'); } else { li.setAttribute('hidden', ''); }
         });
       });
     });
   }
 
-  // ---- ホームの「校名から探す」 ----
-  var jump = document.querySelector('[data-jump]');
-  if (jump) {
-    jump.addEventListener('change', function () {
-      if (jump.value) { window.location.href = jump.value; }
+  // ---- 年表ページ：学校の流れでしぼりこむ ----
+  var lf = document.querySelector('.filters.lines');
+  if (lf) {
+    var b2 = lf.querySelectorAll('button');
+    var evs = document.querySelectorAll('.tev');
+    b2.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var l = b.getAttribute('data-l');
+        b2.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        evs.forEach(function (li) {
+          if (l === 'all' || li.getAttribute('data-line') === l) { li.removeAttribute('hidden'); } else { li.setAttribute('hidden', ''); }
+        });
+      });
     });
   }
 
-  // ---- お問い合わせフォーム（Formspree）----
+  // ---- ホーム「校名から探す」 ----
+  var jump = document.querySelector('[data-jump]');
+  if (jump) {
+    jump.addEventListener('change', function () { if (jump.value) { window.location.href = jump.value; } });
+  }
+
+  // ---- お問い合わせフォーム（Formspree） ----
   var form = document.getElementById('contact-form');
   if (form) {
     var msg = form.querySelector('.form-msg');
-    var sendBtn = form.querySelector('button[type="submit"]');
+    var send = form.querySelector('button[type="submit"]');
     form.addEventListener('submit', function (e) {
-      if (!window.fetch || !window.FormData) { return; }   // 古いブラウザでは通常の送信
+      if (!window.fetch || !window.FormData) { return; }
       e.preventDefault();
-      sendBtn.disabled = true;
+      send.disabled = true;
       msg.textContent = '送信しています…';
-      fetch(form.action, {
-        method: 'POST',
-        body: new FormData(form),
-        headers: { 'Accept': 'application/json' }
-      }).then(function (res) {
-        if (res.ok) {
-          form.reset();
-          msg.textContent = '送信しました。お問い合わせありがとうございます。';
-        } else if (res.status === 422) {
-          msg.textContent = '入力内容をもう一度ご確認ください。';
-        } else {
-          form.submit();                                   // うまくいかないときは通常の送信
-        }
-      }).catch(function () {
-        msg.textContent = '送信できませんでした。時間をおいて、もう一度お試しください。';
-      }).then(function () {
-        sendBtn.disabled = false;
-      });
+      fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'Accept': 'application/json' } })
+        .then(function (res) {
+          if (res.ok) { form.reset(); msg.textContent = '送信しました。お問い合わせありがとうございます。'; }
+          else if (res.status === 422) { msg.textContent = '入力内容をもう一度ご確認ください。'; }
+          else { form.submit(); }
+        })
+        .catch(function () { msg.textContent = '送信できませんでした。時間をおいて、もう一度お試しください。'; })
+        .then(function () { send.disabled = false; });
     });
   }
 })();
